@@ -1,0 +1,654 @@
+﻿<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Motivación en las Organizaciones</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0c0e14;
+    --surface: #13161f;
+    --surface2: #1a1e2a;
+    --border: rgba(255,255,255,0.07);
+    --purple: #a78bfa;
+    --purple-dim: rgba(167,139,250,0.15);
+    --teal: #2dd4bf;
+    --teal-dim: rgba(45,212,191,0.13);
+    --amber: #fbbf24;
+    --amber-dim: rgba(251,191,36,0.13);
+    --green: #4ade80;
+    --green-dim: rgba(74,222,128,0.12);
+    --coral: #fb7185;
+    --coral-dim: rgba(251,113,133,0.13);
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --line: rgba(255,255,255,0.08);
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Background grain */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 1;
+    padding: 48px 40px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    gap: 24px;
+  }
+
+  .header-accent {
+    width: 6px;
+    height: 56px;
+    background: linear-gradient(to bottom, var(--purple), var(--teal));
+    border-radius: 3px;
+    flex-shrink: 0;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(28px, 5vw, 48px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  h1 span { color: var(--purple); }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* CANVAS AREA */
+  .canvas-wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    overflow-x: auto;
+    padding: 48px 0 80px;
+  }
+
+  .canvas {
+    position: relative;
+    width: 1280px;
+    margin: 0 auto;
+    min-height: 900px;
+  }
+
+  svg.lines {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+
+  /* NODE BASE */
+  .node {
+    position: absolute;
+    border-radius: 12px;
+    padding: 14px 18px;
+    cursor: pointer;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+    border: 1px solid;
+    backdrop-filter: blur(4px);
+  }
+
+  .node:hover {
+    transform: translateY(-3px) scale(1.02);
+    z-index: 10;
+  }
+
+  .node-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    line-height: 1.3;
+  }
+
+  .node-sub {
+    font-size: 11px;
+    font-weight: 300;
+    line-height: 1.4;
+    margin-top: 3px;
+    font-style: italic;
+  }
+
+  /* Node colors */
+  .n-center {
+    background: rgba(167,139,250,0.18);
+    border-color: rgba(167,139,250,0.5);
+    box-shadow: 0 0 32px rgba(167,139,250,0.2), inset 0 1px 0 rgba(255,255,255,0.1);
+  }
+  .n-center .node-title { color: #c4b5fd; font-size: 15px; }
+
+  .n-comp {
+    background: rgba(167,139,250,0.1);
+    border-color: rgba(167,139,250,0.3);
+  }
+  .n-comp .node-title { color: var(--purple); }
+
+  .n-teal {
+    background: var(--teal-dim);
+    border-color: rgba(45,212,191,0.3);
+  }
+  .n-teal .node-title { color: var(--teal); }
+  .n-teal .node-sub { color: rgba(45,212,191,0.6); }
+
+  .n-theory-head {
+    background: rgba(74,222,128,0.1);
+    border-color: rgba(74,222,128,0.3);
+  }
+  .n-theory-head .node-title { color: var(--green); }
+
+  .n-theory {
+    background: var(--surface2);
+    border-color: rgba(74,222,128,0.18);
+  }
+  .n-theory .node-title { color: #86efac; }
+  .n-theory .node-sub { color: rgba(134,239,172,0.55); }
+
+  .n-pay-head {
+    background: rgba(251,191,36,0.1);
+    border-color: rgba(251,191,36,0.3);
+  }
+  .n-pay-head .node-title { color: var(--amber); }
+
+  .n-pay-factor {
+    background: var(--surface2);
+    border-color: rgba(251,191,36,0.18);
+  }
+  .n-pay-factor .node-title { color: #fcd34d; }
+  .n-pay-factor .node-sub { color: rgba(252,211,77,0.55); }
+
+  .n-pay {
+    background: rgba(251,113,133,0.1);
+    border-color: rgba(251,113,133,0.25);
+  }
+  .n-pay .node-title { color: var(--coral); font-size: 12px; }
+
+  /* TAG BADGE */
+  .badge {
+    display: inline-block;
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 20px;
+    margin-bottom: 5px;
+  }
+  .badge-purple { background: rgba(167,139,250,0.2); color: #c4b5fd; }
+  .badge-teal { background: rgba(45,212,191,0.15); color: var(--teal); }
+  .badge-green { background: rgba(74,222,128,0.15); color: var(--green); }
+  .badge-amber { background: rgba(251,191,36,0.15); color: var(--amber); }
+  .badge-coral { background: rgba(251,113,133,0.15); color: var(--coral); }
+
+  /* POPUP PANEL */
+  .popup {
+    position: fixed;
+    bottom: 32px;
+    right: 32px;
+    width: 320px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    z-index: 100;
+    transform: translateY(20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.5);
+  }
+
+  .popup.visible {
+    transform: translateY(0);
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .popup-label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .popup-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 8px;
+    line-height: 1.3;
+  }
+
+  .popup-body {
+    font-size: 13px;
+    line-height: 1.7;
+    color: rgba(226,232,240,0.75);
+  }
+
+  .popup-close {
+    position: absolute;
+    top: 14px;
+    right: 16px;
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    transition: color 0.15s;
+  }
+  .popup-close:hover { color: var(--text); }
+
+  /* LEGEND */
+  .legend {
+    position: fixed;
+    top: 50%;
+    left: 24px;
+    transform: translateY(-50%);
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .legend-item:hover { color: var(--text); }
+
+  .legend-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 768px) {
+    .legend { display: none; }
+    header { padding: 24px 20px 20px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-accent"></div>
+  <div>
+    <div class="subtitle">Psicología Organizacional</div>
+    <h1>La <span>Motivación</span><br>en las Organizaciones</h1>
+  </div>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#a78bfa"></div>Concepto central</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#2dd4bf"></div>Componentes</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#4ade80"></div>Teorías</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div>Formas de pago</div>
+</div>
+
+<div class="canvas-wrap">
+  <div class="canvas" id="canvas">
+
+    <svg class="lines" id="svg-lines"></svg>
+
+    <!-- NODO CENTRAL -->
+    <div class="node n-center" id="n0" style="left:490px;top:20px;width:200px" onclick="showInfo('motivacion')">
+      <div class="badge badge-purple">núcleo</div>
+      <div class="node-title">Motivación</div>
+      <div class="node-sub">Proceso de surgimiento, mantenimiento y regulación del comportamiento</div>
+    </div>
+
+    <!-- COMPONENTES -->
+    <div class="node n-comp" id="n1" style="left:480px;top:170px;width:180px" onclick="showInfo('componentes')">
+      <div class="node-title">Componentes</div>
+    </div>
+
+    <div class="node n-teal" id="n2" style="left:240px;top:280px;width:185px" onclick="showInfo('intensidad')">
+      <div class="badge badge-teal">surgimiento</div>
+      <div class="node-title">Intensidad</div>
+      <div class="node-sub">Cantidad de esfuerzo o energía aplicada</div>
+    </div>
+
+    <div class="node n-teal" id="n3" style="left:450px;top:280px;width:180px" onclick="showInfo('direccion')">
+      <div class="badge badge-teal">regulación</div>
+      <div class="node-title">Dirección</div>
+      <div class="node-sub">Orientación del esfuerzo hacia una meta</div>
+    </div>
+
+    <div class="node n-teal" id="n4" style="left:660px;top:280px;width:185px" onclick="showInfo('persistencia')">
+      <div class="badge badge-teal">mantenimiento</div>
+      <div class="node-title">Persistencia</div>
+      <div class="node-sub">Mantenimiento constante en el tiempo</div>
+    </div>
+
+    <!-- TEORÍAS — encabezado -->
+    <div class="node n-theory-head" id="n5" style="left:20px;top:170px;width:190px" onclick="showInfo('teorias')">
+      <div class="node-title">Teorías de motivación</div>
+    </div>
+
+    <!-- Las 9 teorías -->
+    <div class="node n-theory" id="t1" style="left:10px;top:290px;width:200px" onclick="showInfo('maslow')">
+      <div class="node-title">Jerarquía de necesidades</div>
+      <div class="node-sub">Maslow · fisiológicas, seguridad, social, estima, autorrealización</div>
+    </div>
+
+    <div class="node n-theory" id="t2" style="left:10px;top:390px;width:200px" onclick="showInfo('herzberg')">
+      <div class="node-title">Dos factores</div>
+      <div class="node-sub">Herzberg · factores intrínsecos vs extrínsecos</div>
+    </div>
+
+    <div class="node n-theory" id="t3" style="left:10px;top:490px;width:200px" onclick="showInfo('mcclelland')">
+      <div class="node-title">Teoría de necesidades</div>
+      <div class="node-sub">McClelland · logro, afiliación, poder</div>
+    </div>
+
+    <div class="node n-theory" id="t4" style="left:10px;top:590px;width:200px" onclick="showInfo('autodeterminacion')">
+      <div class="node-title">Autodeterminación</div>
+      <div class="node-sub">Motivación intrínseca y extrínseca</div>
+    </div>
+
+    <div class="node n-theory" id="t5" style="left:10px;top:680px;width:200px" onclick="showInfo('metas')">
+      <div class="node-title">Establecimiento de metas</div>
+      <div class="node-sub">Metas específicas, desafiantes y con retroalimentación</div>
+    </div>
+
+    <div class="node n-theory" id="t6" style="left:10px;top:770px;width:200px" onclick="showInfo('autosuficiencia')">
+      <div class="node-title">Autosuficiencia</div>
+      <div class="node-sub">Creencia en la propia capacidad para realizar una tarea</div>
+    </div>
+
+    <div class="node n-theory" id="t7" style="left:10px;top:860px;width:200px" onclick="showInfo('reforzamiento')">
+      <div class="node-title">Reforzamiento</div>
+      <div class="node-sub">Comportamiento en función de sus consecuencias</div>
+    </div>
+
+    <div class="node n-theory" id="t8" style="left:240px;top:500px;width:200px" onclick="showInfo('equidad')">
+      <div class="node-title">Equidad y justicia</div>
+      <div class="node-sub">Comparación de aportes y resultados con otros</div>
+    </div>
+
+    <div class="node n-theory" id="t9" style="left:240px;top:600px;width:200px" onclick="showInfo('expectativas')">
+      <div class="node-title">Expectativas</div>
+      <div class="node-sub">Tendencia de actuar por resultado atractivo esperado</div>
+    </div>
+
+    <!-- FORMAS DE PAGO — encabezado -->
+    <div class="node n-pay-head" id="n6" style="left:920px;top:170px;width:190px" onclick="showInfo('formasPago')">
+      <div class="node-title">Formas de pago</div>
+    </div>
+
+    <!-- Factores -->
+    <div class="node n-pay-factor" id="pf1" style="left:910px;top:290px;width:210px" onclick="showInfo('factoresPago')">
+      <div class="node-title">Factores determinantes</div>
+      <div class="node-sub">Puesto · empresa · formación · experiencia</div>
+    </div>
+
+    <!-- 5 tipos -->
+    <div class="node n-pay" id="p1" style="left:870px;top:420px;width:130px" onclick="showInfo('destajo')">
+      <div class="node-title">A destajo</div>
+    </div>
+    <div class="node n-pay" id="p2" style="left:1010px;top:420px;width:130px" onclick="showInfo('bonoMerito')">
+      <div class="node-title">Bono al mérito</div>
+    </div>
+    <div class="node n-pay" id="p3" style="left:870px;top:510px;width:130px" onclick="showInfo('bonos')">
+      <div class="node-title">Bonos</div>
+    </div>
+    <div class="node n-pay" id="p4" style="left:1010px;top:510px;width:145px" onclick="showInfo('utilidades')">
+      <div class="node-title">Reparto de utilidades</div>
+    </div>
+    <div class="node n-pay" id="p5" style="left:940px;top:600px;width:150px" onclick="showInfo('acciones')">
+      <div class="node-title">Propiedad de acciones</div>
+    </div>
+
+  </div>
+</div>
+
+<!-- POPUP -->
+<div class="popup" id="popup">
+  <button class="popup-close" onclick="closePopup()">×</button>
+  <div class="popup-label" id="popup-label">concepto</div>
+  <div class="popup-title" id="popup-title"></div>
+  <div class="popup-body" id="popup-body"></div>
+</div>
+
+<script>
+const info = {
+  motivacion: {
+    label: 'Concepto central',
+    title: 'La Motivación',
+    body: 'Proceso de surgimiento (intensidad), mantenimiento (persistencia) y regulación (dirección) de actos que producen cambios constantes en los ambientes y climas laborales. Se enfoca en la construcción de metas individuales y colectivas con los colaboradores.'
+  },
+  componentes: {
+    label: 'Estructura',
+    title: 'Los tres componentes',
+    body: 'Una persona está motivada solo cuando los tres componentes están presentes simultáneamente: intensidad (cuánto esfuerzo), dirección (hacia dónde) y persistencia (por cuánto tiempo).'
+  },
+  intensidad: {
+    label: 'Componente 1',
+    title: 'Intensidad',
+    body: 'La cantidad de esfuerzo o energía que realiza una persona en sus labores. Es el componente más visible de la motivación, aunque por sí solo no garantiza un buen desempeño si no está bien dirigido.'
+  },
+  direccion: {
+    label: 'Componente 2',
+    title: 'Dirección',
+    body: 'La orientación del esfuerzo hacia alguna meta concreta. Determina si el esfuerzo del colaborador se alinea con los objetivos de la organización o se desvía hacia otras actividades.'
+  },
+  persistencia: {
+    label: 'Componente 3',
+    title: 'Persistencia',
+    body: 'El mantenimiento constante en el tiempo de la intensidad y la dirección. Es lo que distingue una motivación pasajera de un compromiso real con los objetivos organizacionales.'
+  },
+  teorias: {
+    label: 'Marco teórico',
+    title: 'Teorías de motivación',
+    body: 'Existen 9 grandes teorías que explican el proceso motivacional desde distintas perspectivas: de contenido (qué motiva) y de proceso (cómo y por qué ocurre la motivación).'
+  },
+  maslow: {
+    label: 'Teoría de contenido',
+    title: 'Jerarquía de necesidades — Maslow',
+    body: 'Los seres humanos tienen una jerarquía de necesidades: 1) Fisiológicas, 2) Seguridad, 3) Sociales, 4) Estima y 5) Autorrealización. Conforme se satisfacen las más básicas, surgen las más complejas.'
+  },
+  herzberg: {
+    label: 'Teoría de contenido',
+    title: 'Dos factores — Herzberg',
+    body: 'Solo los factores intrínsecos (desafío, reconocimiento, uso de destrezas) producen satisfacción. Los factores extrínsecos (salario, condiciones laborales) solo evitan insatisfacción, pero no motivan.'
+  },
+  mcclelland: {
+    label: 'Teoría de contenido',
+    title: 'Teoría de necesidades — McClelland',
+    body: 'Tres necesidades explican la motivación: Logro (sobresalir y triunfar), Afiliación (relaciones cercanas y amigables) y Poder (hacer que otros se comporten de cierta manera).'
+  },
+  autodeterminacion: {
+    label: 'Teoría de proceso',
+    title: 'Autodeterminación',
+    body: 'Expone los efectos benéficos de la motivación intrínseca (hacer algo por el placer de hacerlo) y los efectos nocivos de una mala motivación extrínseca que puede socavar la motivación interna.'
+  },
+  metas: {
+    label: 'Teoría de proceso',
+    title: 'Establecimiento de metas',
+    body: 'Las metas específicas, desafiantes y con retroalimentación continua conducen a un mejor desempeño que las metas vagas o fáciles. La retroalimentación es clave para mantener el rumbo.'
+  },
+  autosuficiencia: {
+    label: 'Teoría de proceso',
+    title: 'Autosuficiencia (Autoeficacia)',
+    body: 'Las creencias que tiene el individuo sobre su propia capacidad para realizar una tarea específica. A mayor autoeficacia, mayor esfuerzo, persistencia y desempeño ante los obstáculos.'
+  },
+  reforzamiento: {
+    label: 'Teoría de proceso',
+    title: 'Reforzamiento',
+    body: 'El comportamiento está en función de sus consecuencias. Las conductas reforzadas positivamente tienden a repetirse; las que tienen consecuencias negativas tienden a extinguirse.'
+  },
+  equidad: {
+    label: 'Teoría de proceso',
+    title: 'Equidad y justicia organizacional',
+    body: 'Los individuos comparan sus aportaciones y resultados con los de otras personas. Si perciben inequidad, responden para eliminarla: reducen esfuerzo, exigen más o cambian de referente.'
+  },
+  expectativas: {
+    label: 'Teoría de proceso',
+    title: 'Teoría de las expectativas',
+    body: 'La fortaleza de una tendencia para actuar de determinada manera depende de la expectativa de que ese acto irá seguido por un resultado atractivo. Esfuerzo → Desempeño → Recompensa.'
+  },
+  formasPago: {
+    label: 'Compensación',
+    title: 'Formas de pago',
+    body: 'La cantidad de dinero que recibe una persona depende de la importancia del puesto, el posicionamiento y tamaño de la empresa, la formación académica y los años de experiencia. La empresa puede combinar una o más formas de pago.'
+  },
+  factoresPago: {
+    label: 'Variables',
+    title: 'Factores que determinan el pago',
+    body: 'Cuatro variables definen cuánto paga una organización: importancia del puesto, posicionamiento y tamaño de la empresa, formación académica del colaborador y años de experiencia acumulados.'
+  },
+  destajo: {
+    label: 'Forma de pago 1',
+    title: 'Pago a destajo',
+    body: 'El trabajador recibe una remuneración por cada unidad producida o tarea completada. Vincula directamente el pago con la productividad individual.'
+  },
+  bonoMerito: {
+    label: 'Forma de pago 2',
+    title: 'Bono al mérito',
+    body: 'Recompensa económica adicional basada en la evaluación del desempeño individual. Incentiva la mejora continua y el cumplimiento de objetivos específicos.'
+  },
+  bonos: {
+    label: 'Forma de pago 3',
+    title: 'Bonos',
+    body: 'Pagos adicionales al salario base que pueden entregarse por resultados, antigüedad, fechas especiales o metas colectivas. Su periodicidad y monto los define la empresa.'
+  },
+  utilidades: {
+    label: 'Forma de pago 4',
+    title: 'Reparto de utilidades',
+    body: 'Los empleados reciben una porción de las ganancias de la empresa. Crea un sentido de co-propiedad y alinea los intereses del colaborador con los de la organización.'
+  },
+  acciones: {
+    label: 'Forma de pago 5',
+    title: 'Propiedad de acciones',
+    body: 'Los empleados reciben o pueden adquirir acciones de la empresa a precios preferenciales. Convierte al colaborador en propietario parcial, alineando sus intereses a largo plazo con los de la organización.'
+  }
+};
+
+function showInfo(key) {
+  const d = info[key];
+  if (!d) return;
+  document.getElementById('popup-label').textContent = d.label;
+  document.getElementById('popup-title').textContent = d.title;
+  document.getElementById('popup-body').textContent = d.body;
+  document.getElementById('popup').classList.add('visible');
+}
+
+function closePopup() {
+  document.getElementById('popup').classList.remove('visible');
+}
+
+// Draw SVG connection lines
+function center(el) {
+  const canvas = document.getElementById('canvas');
+  const cr = canvas.getBoundingClientRect();
+  const er = el.getBoundingClientRect();
+  return {
+    x: er.left - cr.left + er.width / 2,
+    y: er.top - cr.top + er.height / 2,
+    top: er.top - cr.top,
+    bottom: er.top - cr.top + er.height,
+    left: er.left - cr.left,
+    right: er.left - cr.left + er.width
+  };
+}
+
+function drawLine(svg, x1, y1, x2, y2, color) {
+  const mx = (x1 + x2) / 2;
+  const d = `M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`;
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.setAttribute('d', d);
+  path.setAttribute('fill', 'none');
+  path.setAttribute('stroke', color);
+  path.setAttribute('stroke-width', '1.5');
+  path.setAttribute('opacity', '0.35');
+  path.setAttribute('stroke-dasharray', '4 4');
+  svg.appendChild(path);
+}
+
+function drawLines() {
+  const svg = document.getElementById('svg-lines');
+  svg.innerHTML = '';
+
+  const ids = {
+    n0: 'n0', n1: 'n1', n2: 'n2', n3: 'n3', n4: 'n4',
+    n5: 'n5', n6: 'n6',
+    t1:'t1',t2:'t2',t3:'t3',t4:'t4',t5:'t5',t6:'t6',t7:'t7',t8:'t8',t9:'t9',
+    pf1:'pf1',p1:'p1',p2:'p2',p3:'p3',p4:'p4',p5:'p5'
+  };
+
+  const nodes = {};
+  for (const [k, id] of Object.entries(ids)) {
+    nodes[k] = center(document.getElementById(id));
+  }
+
+  const conns = [
+    [nodes.n0, nodes.n1, '#a78bfa'],
+    [nodes.n1, nodes.n2, '#2dd4bf'],
+    [nodes.n1, nodes.n3, '#2dd4bf'],
+    [nodes.n1, nodes.n4, '#2dd4bf'],
+    [nodes.n0, nodes.n5, '#4ade80'],
+    [nodes.n5, nodes.t1, '#4ade80'],
+    [nodes.n5, nodes.t2, '#4ade80'],
+    [nodes.n5, nodes.t3, '#4ade80'],
+    [nodes.n5, nodes.t4, '#4ade80'],
+    [nodes.n5, nodes.t5, '#4ade80'],
+    [nodes.n5, nodes.t6, '#4ade80'],
+    [nodes.n5, nodes.t7, '#4ade80'],
+    [nodes.n5, nodes.t8, '#4ade80'],
+    [nodes.n5, nodes.t9, '#4ade80'],
+    [nodes.n0, nodes.n6, '#fbbf24'],
+    [nodes.n6, nodes.pf1, '#fbbf24'],
+    [nodes.pf1, nodes.p1, '#fb7185'],
+    [nodes.pf1, nodes.p2, '#fb7185'],
+    [nodes.pf1, nodes.p3, '#fb7185'],
+    [nodes.pf1, nodes.p4, '#fb7185'],
+    [nodes.pf1, nodes.p5, '#fb7185'],
+  ];
+
+  for (const [a, b, col] of conns) {
+    drawLine(svg, a.x, a.y, b.x, b.y, col);
+  }
+}
+
+window.addEventListener('load', () => setTimeout(drawLines, 100));
+window.addEventListener('resize', drawLines);
+</script>
+</body>
+</html>
